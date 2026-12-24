@@ -1,66 +1,62 @@
 [
   {
-    "id": "vicotool",
-    "board": "앱/도구",
-    "category": "바이브 코딩",
-    "title": "「VicoTool」",
-    "description": "바이브코딩 작업에 필요한 프롬프트 복사와 화면 캡처를 빠르게 도와주는 Windows용 작업 보조 도구입니다.",
-    "link": "https://drive.google.com/drive/folders/1q4xitBUiUL1jW6AzdTo0ia64b3G0jOrG?usp=drive_link"
-  },
-  {
-    "id": "pdf-topic-splitter",
-    "board": "앱/도구",
-    "category": "노트북LM",
-    "title": "「PDF 자동 분할기」",
-    "description": "30페이지 이상의 PDF를 주제와 맥락에 따라 자동으로 나누어, 노트북LM에서 더 잘 인식되는 30페이지 이하 파일로 분할해주는 프로그램입니다.",
-    "link": "https://drive.google.com/drive/folders/1hih7BRRIBgWwwtmWUX5-XohDXLSH2OhS?usp=drive_link"
-  },
-  {
-    "id": "highlearning-writing-rubric",
-    "board": "GPT/GEMS",
-    "category": "하이러닝 AI 서논술형 평가",
-    "title": "「하이러닝 AI 서논술형 평가」 맞춤형 초등 글쓰기 지도 루브릭 생성기",
-    "description": "학생들의 글쓰기 과제물에 대해 체계적이고 구체적인 피드백을 제공할 수 있도록, 하이러닝 서·논술형 평가 기능에서 활용 가능한 맞춤형 루브릭을 자동으로 생성해주는 GPT입니다.",
-    "link": "https://chatgpt.com/g/g-69eb8a4720e4819185c277b83c97bedc-haireoning-ai-seononsulhyeong-pyeongga-majcumhyeong-codeung-geulsseugi-jido-rubeurig-saengseonggi"
-  },
-  {
-    "id": "ggumitda-career-counselor",
-    "board": "GPT/GEMS",
-    "category": "꿈IT다",
-    "title": "「꿈IT다」 대한민국 초·중·고 진로상담 전문가",
-    "description": "학생의 진로심리검사 결과와 진로상담 게시글을 바탕으로 학년군 수준에 맞는 실질적이고 따뜻한 진로상담 답변을 생성해주는 GPT입니다.",
-    "link": "https://chatgpt.com/g/g-69fad781a7f881919f324aafa31fb71a-ggumitda-daehanmingug-co-jung-go-jinrosangdam-jeonmunga"
-  },
-  {
-    "id": "batch-document-pdf-converter",
-    "board": "앱/도구",
-    "category": "노트북LM",
-    "title": "「문서일괄 PDF 변환기」",
-    "description": "한글(HWP/HWPX), 워드, 엑셀, 파워포인트 등 여러 문서 파일을 한 번에 PDF로 변환해주는 프로그램입니다.\n※ 변환 중에는 다른 창을 클릭하지 말고 잠시 기다려야 합니다. 일부 문서 형식은 한컴오피스 또는 LibreOffice 설치가 필요할 수 있습니다.",
-    "link": "https://drive.google.com/drive/folders/1OHxP7_t46k3qbHOUnBz8bA0-FijJ_od2?usp=drive_link"
-  },
-  {
-    "id": "skssamtool",
-    "board": "앱/도구",
-    "category": "일상수업",
-    "title": "수업 화면 확대·판서·타이머·고정 캡처 도구 「skssamtool」",
-    "description": "수업 화면을 자유롭게 확대·판서·고정하며, 교사의 수업 진행을 더욱 편리하게 도와주는 Windows용 수업 지원 도구입니다.",
-    "link": "https://drive.google.com/drive/folders/1n0nhpRyB92DmHZrU9X_P-oCQZaWiyXVt?usp=drive_link"
+    "id": "storybook-worksheet",
+    "board": "활동지",
+    "category": "프로젝트 학습",
+    "name": "나만의 동화책 만들기",
+    "note": "이야기를 짓고 책 한 권을 완성합니다",
+    "title": "나만의 동화책 만들기 활동지",
+    "description": "제미나이, Whisk, 캔바를 활용해 학생들이 직접 이야기를 만들고, 장면별 그림을 생성하여 나만의 동화책으로 완성하는 프로젝트형 활동 자료입니다.",
+    "link": "https://drive.google.com/drive/folders/126Z1jkO67HeAVcLEwrE_NhqnuIr9e82E?usp=sharing"
   },
   {
     "id": "class-music-video-worksheet",
     "board": "활동지",
     "category": "프로젝트 학습",
+    "name": "학급 뮤직비디오 만들기",
+    "note": "우리 반 노래를 만들고 장면까지 계획합니다",
     "title": "학급 뮤직비디오 만들기 활동지",
     "description": "Suno AI로 우리 반 노래를 만들고, 완성된 노래를 바탕으로 뮤직비디오 장면까지 계획해 보는 프로젝트형 활동지입니다.",
     "link": "https://drive.google.com/drive/folders/14U2Hqb34BpZwkjOBpAXPILf3gupZ3yCx?usp=sharing"
   },
   {
-    "id": "storybook-worksheet",
-    "board": "활동지",
-    "category": "프로젝트 학습",
-    "title": "나만의 동화책 만들기 활동지",
-    "description": "제미나이, Whisk, 캔바를 활용해 학생들이 직접 이야기를 만들고, 장면별 그림을 생성하여 나만의 동화책으로 완성하는 프로젝트형 활동 자료입니다.",
-    "link": "https://drive.google.com/drive/folders/126Z1jkO67HeAVcLEwrE_NhqnuIr9e82E?usp=sharing"
+    "id": "skssamtool",
+    "board": "앱/도구",
+    "category": "일상수업",
+    "name": "skssamtool",
+    "note": "수업 화면을 확대하고 판서합니다",
+    "title": "수업 화면 확대·판서·타이머·고정 캡처 도구 「skssamtool」",
+    "description": "수업 화면을 자유롭게 확대·판서·고정하며, 교사의 수업 진행을 더욱 편리하게 도와주는 Windows용 수업 지원 도구입니다.",
+    "link": "https://drive.google.com/drive/folders/1n0nhpRyB92DmHZrU9X_P-oCQZaWiyXVt?usp=drive_link"
+  },
+  {
+    "id": "batch-document-pdf-converter",
+    "board": "앱/도구",
+    "category": "노트북LM",
+    "name": "문서 일괄 PDF 변환기",
+    "note": "여러 문서를 한 번에 PDF로 바꿉니다",
+    "title": "「문서일괄 PDF 변환기」",
+    "description": "한글(HWP/HWPX), 워드, 엑셀, 파워포인트 등 여러 문서 파일을 한 번에 PDF로 변환해주는 프로그램입니다.\n※ 변환 중에는 다른 창을 클릭하지 말고 잠시 기다려야 합니다. 일부 문서 형식은 한컴오피스 또는 LibreOffice 설치가 필요할 수 있습니다.",
+    "link": "https://drive.google.com/drive/folders/1OHxP7_t46k3qbHOUnBz8bA0-FijJ_od2?usp=drive_link"
+  },
+  {
+    "id": "pdf-topic-splitter",
+    "board": "앱/도구",
+    "category": "AI 자료 정리",
+    "name": "PDF 자동 분할기",
+    "note": "AI가 정확히 해석하도록 주제별로 30쪽 이내로 나눕니다",
+    "title": "「PDF 자동 분할기」",
+    "description": "AI가 해석할 때 정확도를 높이도록 긴 PDF를 주제별로 30쪽 이내로 나누는 프로그램입니다.",
+    "link": "https://drive.google.com/drive/folders/1hih7BRRIBgWwwtmWUX5-XohDXLSH2OhS?usp=drive_link"
+  },
+  {
+    "id": "vicotool",
+    "board": "앱/도구",
+    "category": "바이브 코딩",
+    "name": "VicoTool",
+    "note": "프롬프트 복사와 화면 캡처를 돕습니다",
+    "title": "「VicoTool」",
+    "description": "바이브코딩 작업에 필요한 프롬프트 복사와 화면 캡처를 빠르게 도와주는 Windows용 작업 보조 도구입니다.",
+    "link": "https://drive.google.com/drive/folders/1q4xitBUiUL1jW6AzdTo0ia64b3G0jOrG?usp=drive_link"
   }
 ]
