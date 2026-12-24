@@ -56,7 +56,12 @@
 
     const row = $('[data-topic-row]');
     row.hidden = !t;
-    $('[data-topics]').replaceChildren(...[...picked.topics].map((b) => Object.assign(document.createElement('span'), { textContent: label(b) })));
+    /* PC에서는 고른 주제를 두 줄까지만 보여 쪽지가 화면보다 길어지지 않게 한다. 메일에는 모두 적힌다 */
+    const box = $('[data-topics]');
+    const names = [...picked.topics].map(label);
+    const show = (n) => box.replaceChildren(...[...names.slice(0, n), ...(n < names.length ? ['외 ' + (names.length - n) + '개'] : [])].map((name) => el('span', '', name)));
+    show(names.length);
+    if (!narrow.matches) for (let n = names.length - 1; n > 0 && box.offsetHeight > parseFloat(getComputedStyle(box).lineHeight) * 2.5; n -= 1) show(n);
     write();
   }
 
