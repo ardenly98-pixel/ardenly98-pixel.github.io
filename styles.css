@@ -10,7 +10,7 @@ img{height:auto}
 [hidden]{display:none!important}
 .skip{position:absolute;left:12px;top:-80px;z-index:99;padding:12px 18px;border-radius:99px;background:#14202E;color:#FFFFFF;font-weight:700}
 .skip:focus{top:12px}
-.old{position:absolute}
+.old{position:absolute;top:0;left:0}#lecture,#files{position:relative}
 button[aria-pressed="false"]:not(.sample) .mk{display:none}
 .js main section:not(.seen) .mk path{animation:none!important;stroke-dashoffset:2}
 #files .d,#files .f span{text-wrap:balance}
@@ -20,6 +20,10 @@ dialog p{display:flex;align-items:center;justify-content:space-between;gap:16px;
 dialog button{flex:none;min-height:44px;padding:0 20px;border:0;border-radius:99px;background:#14202E;color:#FFFFFF;font:700 calc((calc(16px*var(--tb,1)))*var(--tz,1))/1 'Wanted Sans','Apple SD Gothic Neo','Malgun Gothic',sans-serif;cursor:pointer}
 dialog img{display:block;width:100%;height:auto;max-height:calc(94vh - 116px);object-fit:contain;border-radius:8px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.pane{display:flex;flex-direction:column;height:var(--full,100vh);overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+body>.pane{overscroll-behavior-y:auto}
+.paged{scrollbar-width:none}.paged::-webkit-scrollbar{display:none}
+.pane>*{flex:1 0 auto}
 
 /* 첫 화면 */
 #home a{color:#14202E;text-decoration:none}
@@ -494,3 +498,5 @@ dialog img{display:block;width:100%;height:auto;max-height:calc(94vh - 116px);ob
 #contact .ac{margin-top:calc(var(--u)*26)}#contact .pill{min-height:max(42px,calc(var(--u)*60));font-size:calc((max(14px,calc(var(--u)*20.5)))*var(--tz,1))}#contact .hp{margin-top:calc(var(--u)*14)}
 #contact .ft{width:100%;box-sizing:border-box;max-width:calc(var(--u)*1516);margin:calc(var(--u)*46) auto 0;padding-top:calc(var(--u)*24)}
 }
+.paged #lecture,.paged #reviews,.paged #cases,.paged #files,.paged #profile,.paged #contact{min-height:0}
+.paged #home .in{min-height:var(--full)}

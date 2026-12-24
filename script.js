@@ -150,15 +150,23 @@
   addEventListener('resize', fitTitles);
   if (document.fonts) document.fonts.ready.then(fitTitles);
 
-  /* 휠을 한 번 굴리면 다음 화면으로, 구역 끝에서 한 번 쓸어올리면 다음 구역 첫 줄로 넘어간다.
-     화면보다 긴 구역은 안에서 나누어 넘기므로 건너뛰는 내용이 없다. */
+  /* PC에서는 휠을 한 번 굴리면 다음 화면으로 넘어간다. 화면보다 긴 구역은 안에서 나누어 넘긴다. */
   const blocks = [$('#home'), ...$$('main > section')];
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const topOf = (block) => Math.round(block.getBoundingClientRect().top + scrollY);
   const jump = (y) => scrollTo({ top: y, behavior: 'instant' });
   const busyTyping = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
   const off = () => calm.matches || dialog.open || (window.visualViewport && visualViewport.scale > 1.01);
+  /* 증빙 창이 열려 있으면 뒤 화면을 움직이지 않는다 */
+  const holdBehind = (event) => {
+    if (dialog.open && event.cancelable && dialog.scrollHeight <= dialog.clientHeight + 1) event.preventDefault();
+    return dialog.open;
+  };
   const glide = { id: 0, to: 0, locked: false };
+  const paged = matchMedia('(pointer: coarse)').matches && !calm.matches;
+  const panes = [];
+  let place = 0;
+  let full = innerHeight;
   const soft = (t) => 1 - (1 - t) ** 4 * (1 + 4 * t);
   const quick = (t) => 1 - (1 - t) ** 3;
 
@@ -198,7 +206,11 @@
 
   const wheel = { last: 0, sizes: [], sum: 0, wait: 0 };
   addEventListener('wheel', (event) => {
+    if (!event.ctrlKey && holdBehind(event)) return;
     if (off() || event.ctrlKey || event.metaKey || event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    const down = event.deltaY > 0;
+    if (paged && !glide.id) place = nearest();
+    if (paged && !canTurn(down)) return;
     event.preventDefault();
     const now = performance.now();
     const size = Math.abs(event.deltaY) * [1, 32, innerHeight][event.deltaMode];
@@ -209,8 +221,8 @@
     const mean = (n) => { const part = wheel.sizes.slice(-n); return part.reduce((a, b) => a + b, 0) / part.length; };
     const fading = mean(8) < mean(60) * 0.97 || (size < 3 && wheel.sizes.length > 10);
     if (glide.locked || now < wheel.wait || wheel.sum < 4 || fading) return;
+    if (paged) { wheel.sum = 0; wheel.wait = now + 700; turn(down); return; }
     const here = glide.id ? glide.to : scrollY;
-    const down = event.deltaY > 0;
     const spots = stops();
     const next = down ? spots.find((y) => y > here + 8) : spots.reverse().find((y) => y < here - 8);
     if (next === undefined) return;
@@ -219,71 +231,104 @@
     glideTo(next, 900, soft);
   }, { passive: false });
 
-  /* 손가락: 구역 안에서는 그대로 두고, 끝에 닿아 있을 때 쓸어올리면 넘긴다 */
-  let hand = null;
-  let swiped = false;
-  let settle = 0;
-  function pageTo(down) {
-    const y = scrollY;
-    const tops = blocks.map(topOf);
-    if (down) {
-      const next = tops.find((top) => top > y + 2);
-      return next !== undefined && next - y <= innerHeight + 24 ? next : null;
-    }
-    const at = tops.findIndex((top) => Math.abs(top - y) <= 24);
-    return at > 0 ? Math.max(tops[at - 1], tops[at] - innerHeight) : null;
+  /* 휴대폰과 태블릿: 구역마다 제 칸 안에서만 움직인다. 칸 끝에서 멈추므로 다음 구역이 중간에 비치지 않고,
+     끝에 닿은 뒤 다시 쓸어올리면 손을 떼기 전에 바로 다음 구역으로 넘어간다. */
+  const edge = 28;
+  const rest = (down) => {
+    const pane = panes[place];
+    return down ? pane.scrollHeight - pane.clientHeight - pane.scrollTop : pane.scrollTop;
+  };
+  const canTurn = (down) => Boolean(panes[place + (down ? 1 : -1)]) && rest(down) <= edge;
+  function turn(down) {
+    place += down ? 1 : -1;
+    panes[place].scrollTop = down ? 0 : panes[place].scrollHeight;
+    glideTo(place * full, 440, quick);
   }
-  function tidy() {
-    if (hand || glide.id || !swiped || off() || busyTyping()) return;
-    swiped = false;
-    const y = scrollY;
-    const tops = blocks.map(topOf);
-    const at = tops.findIndex((top) => top > y + 2);
-    if (at < 1 || tops[at] - y >= innerHeight - 2) return;
-    const last = Math.max(tops[at - 1], tops[at] - innerHeight);
-    glideTo(tops[at] - y < innerHeight / 2 ? tops[at] : last, 420, quick);
-  }
-  const tells = 'onscrollend' in window;
-  const later = () => { clearTimeout(settle); settle = setTimeout(tidy, tells ? 600 : 160); };
-
-  addEventListener('touchstart', (event) => {
+  function fitPanes() {
+    full = innerHeight;
+    document.documentElement.style.setProperty('--full', full + 'px');
     halt();
-    clearTimeout(settle);
-    const [touch] = event.touches;
-    hand = event.touches.length > 1 || off() || busyTyping() ? null
-      : { x: touch.clientX, y: touch.clientY, top: scrollY, to: undefined, trail: [] };
-  }, { passive: true });
-  addEventListener('touchmove', (event) => {
-    if (!hand) return;
-    if (event.touches.length > 1) { hand = null; return; }
-    const [touch] = event.touches;
-    const dx = touch.clientX - hand.x;
-    const dy = touch.clientY - hand.y;
-    if (hand.to === undefined) {
-      if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
-      hand.to = Math.abs(dy) > Math.abs(dx) * 1.2 && event.cancelable ? pageTo(dy < 0) : null;
-      swiped = hand.to === null && Math.abs(dy) > Math.abs(dx);
-    }
-    if (hand.to === null) return;
-    if (event.cancelable) event.preventDefault();
-    hand.trail.push([event.timeStamp, dy]);
-    const [low, high] = [hand.top, hand.to].sort((a, b) => a - b);
-    jump(Math.min(high, Math.max(low, hand.top - dy)));
-  }, { passive: false });
-  function lift() {
-    const { to, top, trail } = hand || {};
-    hand = null;
-    if (typeof to !== 'number') { later(); return; }
-    const [endAt, dy] = trail[trail.length - 1];
-    const [startAt, from] = trail.find(([at]) => endAt - at < 100);
-    const speed = (dy - from) / Math.max(16, endAt - startAt);
-    const way = to > top ? -1 : 1;
-    glideTo(dy * way > 48 || speed * way > 0.3 ? to : top, 460, quick);
+    jump(place * full);
+    if (!busyTyping()) return;
+    /* 자판이 올라와 창이 줄면 쓰던 칸이 보이게 한다 */
+    const { top, bottom } = document.activeElement.getBoundingClientRect();
+    if (top < 20 || bottom > full - 20) panes[place].scrollTop += (top + bottom - full) / 2;
   }
-  addEventListener('touchend', (event) => { if (!event.touches.length) lift(); });
-  addEventListener('touchcancel', () => { hand = null; later(); });
-  if (tells) addEventListener('scrollend', tidy);
-  addEventListener('scroll', () => { if (swiped && !hand && !glide.id) later(); }, { passive: true });
+  const nearest = () => Math.min(panes.length - 1, Math.max(0, Math.round(scrollY / full)));
+
+  if (paged) {
+    blocks.forEach((block) => {
+      const pane = el('div', 'pane');
+      pane.style.background = getComputedStyle(block).backgroundColor;
+      block.replaceWith(pane);
+      pane.append(block);
+      panes.push(pane);
+    });
+    document.documentElement.classList.add('paged');
+    const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (target) place = Math.max(0, panes.findIndex((pane) => pane.contains(target)));
+    /* 새로고침하거나 되돌아오면 보던 자리에서 이어 본다 */
+    let deep = 0;
+    try {
+      const [visit] = performance.getEntriesByType('navigation');
+      const saved = visit && visit.type !== 'navigate' && JSON.parse(sessionStorage.getItem('place'));
+      if (saved && panes[saved[0]]) {
+        [place, deep] = saved;
+        /* 주소 끝에 남은 구역 이름으로 다시 끌려가지 않게 한다 */
+        if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+      }
+    } catch { /* 저장할 수 없는 창에서는 처음부터 본다 */ }
+    fitPanes();
+    panes[place].scrollTop = deep;
+    addEventListener('pagehide', () => {
+      try { sessionStorage.setItem('place', JSON.stringify([place, Math.round(panes[place].scrollTop)])); } catch { /* 위와 같다 */ }
+    });
+    addEventListener('resize', fitPanes);
+
+    let hand = null;
+    addEventListener('touchstart', (event) => {
+      if (event.touches.length > 1 || off() || busyTyping()) { hand = null; return; }
+      if (!glide.id) place = nearest();
+      const [touch] = event.touches;
+      hand = { x: touch.clientX, y: touch.clientY, at: event.timeStamp, far: 0, way: 0, done: false };
+    }, { passive: true });
+    addEventListener('touchmove', (event) => {
+      if (event.touches.length > 1) { hand = null; return; }
+      if (holdBehind(event) || !hand) return;
+      const [touch] = event.touches;
+      const dx = touch.clientX - hand.x;
+      const dy = touch.clientY - hand.y;
+      if (!hand.way) {
+        if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+        if (Math.abs(dy) < Math.abs(dx) * 1.2 || !canTurn(dy < 0)) { hand = null; return; }
+        hand.way = dy < 0 ? 1 : -1;
+      }
+      if (event.cancelable) event.preventDefault();
+      hand.far = -dy * hand.way;
+      if (!hand.done && hand.far > 22) { hand.done = true; turn(hand.way > 0); }
+    }, { passive: false });
+    addEventListener('touchend', (event) => {
+      if (hand && hand.way && !hand.done && hand.far > 9 && hand.far / Math.max(1, event.timeStamp - hand.at) > 0.12) turn(hand.way > 0);
+      hand = null;
+    });
+    addEventListener('touchcancel', () => { hand = null; });
+
+    /* 메뉴로 옮겨 가거나 화면 낭독기가 움직인 뒤에도 칸에 꼭 맞춘다 */
+    let still = 0;
+    const align = () => {
+      if (glide.id || off()) return;
+      const at = scrollY / full;
+      if (Math.abs(at - Math.round(at)) * full <= 1) { place = nearest(); return; }
+      /* 조금이라도 옆 구역으로 움직였으면 그 구역으로, 멀리 갔으면 가장 가까운 구역으로 맞춘다 */
+      const next = Math.abs(at - place) < 1 ? place + Math.sign(at - place) : Math.round(at);
+      place = Math.min(panes.length - 1, Math.max(0, next));
+      glideTo(place * full, 300, quick);
+    };
+    const soon = () => { clearTimeout(still); still = setTimeout(align, 170); };
+    addEventListener('scroll', soon, { passive: true });
+    dialog.addEventListener('close', soon);
+    if (window.visualViewport) visualViewport.addEventListener('resize', soon);
+  }
 
   /* PC에서 창 크기를 바꿔도 보던 구역에 머문다 */
   let resting = null;
@@ -292,7 +337,7 @@
     clearTimeout(note);
     note = setTimeout(() => { resting = blocks.find((block) => Math.abs(topOf(block) - scrollY) < 6) || null; }, 150);
   }, { passive: true });
-  addEventListener('resize', () => { if (!narrow.matches && resting && !glide.id) jump(topOf(resting)); });
+  addEventListener('resize', () => { if (!paged && !narrow.matches && resting && !glide.id) jump(topOf(resting)); });
 
   /* 화면에 들어올 때 동그라미를 그린다 */
   const sections = $$('main section');
