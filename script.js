@@ -356,27 +356,40 @@
   /* 새 아이폰은 시계 줄과 주소 막대 뒤까지 페이지를 비춰 보인다. 멈춰 있을 때는 지금 구역만 남기고
      바탕과 시계 줄도 그 구역 색으로 맞춰서 어느 기종에서도 앞뒤 구역이 비치지 않게 한다.
      넘어가는 동안에는 지나가는 구역만 보이고, 거의 다 오면 떠난 구역을 먼저 지운다.
-     안내지나 증빙 창이 열리면 시계 줄과 주소 막대 자리도 함께 어두워진다 */
+     사파리는 화면 맨 위에 붙은 띠의 색을 읽어 시계 줄을 칠하므로 보이지 않는 띠(lid)를 두고 색만 바꾼다 */
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const inks = blocks.map((block) => getComputedStyle(block).backgroundColor);
   const bar = $('meta[name="theme-color"]');
+  const lid = el('i', 'lid');
   let lone = -1;
   function alone() {
-    if (!paged) return;
-    const at = Math.min(panes.length - 1, Math.max(0, scrollY / full));
-    const near = Math.round(at);
-    const goal = glide.id ? Math.round(glide.to / full) : near;
-    const here = Math.abs(at - goal) * full < (glide.id ? 120 : 2);
-    const low = Math.floor(Math.min(at, goal));
-    const high = Math.ceil(Math.max(at, goal));
-    panes.forEach((pane, i) => pane.classList.toggle('away', here ? i !== goal : i < low || i > high));
+    if (!touch) return;
+    const last = blocks.length - 1;
+    let tip = 0;
+    if (paged) {
+      const at = Math.min(last, Math.max(0, scrollY / full));
+      const goal = Math.round(glide.id ? glide.to / full : at);
+      const here = Math.abs(at - goal) * full < (glide.id ? 120 : 2);
+      const low = Math.floor(Math.min(at, goal));
+      const high = Math.ceil(Math.max(at, goal));
+      panes.forEach((pane, i) => pane.classList.toggle('away', here ? i !== goal : i < low || i > high));
+      tip = Math.min(last, Math.floor(at + 120 / full));
+    } else blocks.forEach((block, i) => { if (block.getBoundingClientRect().top <= 8) tip = i; });
     const dim = Boolean(opened());
-    const now = near + (dim ? 0.5 : 0);
+    const now = tip + (dim ? 0.5 : 0);
     if (lone === now) return;
     lone = now;
-    const plain = panes[near].style.backgroundColor;
-    const color = dim ? 'rgb(' + plain.match(/\d+/g).map((v, i) => Math.round(v * 0.28 + [8, 14, 22][i] * 0.72)).join(', ') + ')' : plain;
-    document.documentElement.style.backgroundColor = color;
-    document.body.style.backgroundColor = color;
+    const color = dim ? 'rgb(' + inks[tip].match(/\d+/g).map((v, i) => Math.round(v * 0.28 + [8, 14, 22][i] * 0.72)).join(', ') + ')' : inks[tip];
+    [document.documentElement, document.body, lid].forEach((part) => { part.style.backgroundColor = color; });
     bar.content = color;
+  }
+  if (touch) {
+    lid.setAttribute('aria-hidden', 'true');
+    document.body.append(lid);
+    /* 놓친 움직임이 있어도 빈 화면이 남지 않게 손을 대거나 돌아왔을 때도 다시 맞춘다 */
+    ['scroll', 'resize', 'touchstart', 'pageshow', 'focusin', 'hashchange'].forEach((name) => addEventListener(name, alone, { passive: true }));
+    document.addEventListener('visibilitychange', alone);
+    $$('dialog').forEach((box) => new MutationObserver(alone).observe(box, { attributeFilter: ['open'] }));
   }
 
   function halt() {
@@ -504,9 +517,6 @@
     fitPanes();
     panes[place].scrollTop = deep;
     alone();
-    addEventListener('scroll', alone, { passive: true });
-    addEventListener('resize', alone);
-    $$('dialog').forEach((box) => new MutationObserver(alone).observe(box, { attributeFilter: ['open'] }));
     addEventListener('pagehide', () => {
       try { sessionStorage.setItem('place', JSON.stringify([place, Math.round(panes[place].scrollTop)])); } catch { /* 위와 같다 */ }
     });
@@ -687,4 +697,5 @@
   /* 안내지를 펼친 채 새로고침하면 그 안내지를 다시 연다 */
   if (guides.has(wanted)) openGuide(wanted, false);
   draw();
+  alone();
 })();

@@ -32,6 +32,7 @@ body>.pane{overscroll-behavior-y:auto}
 .pane::after{content:'';flex:none;height:var(--low)}
 .pane:last-child::after{height:calc(var(--low) + 1px)}
 .paged:has(dialog[open]) .pane{clip-path:inset(0 0 var(--low))}
+.lid{position:fixed;z-index:31;inset:0 0 auto;height:12px;opacity:.12;pointer-events:none}
 .paged{scrollbar-width:none}.paged::-webkit-scrollbar{display:none}
 .pane>*{flex:1 0 auto}
 .pane>.next{flex:none;position:relative;z-index:12;display:grid;place-items:center;width:76px;height:48px;margin:-63px auto 15px;padding:0;border:0;border-radius:12px;background:none;color:#E03F0B;cursor:pointer;-webkit-tap-highlight-color:transparent}
