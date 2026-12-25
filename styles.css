@@ -27,6 +27,11 @@ dialog::backdrop{background:rgba(8,14,22,.72)}
 .pane{display:flex;flex-direction:column;height:var(--full,100vh);overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
 body>.pane{overscroll-behavior-y:auto}
 .pane{scroll-padding:76px 0 24px}
+.pane.away{opacity:0;pointer-events:none;transition:opacity .2s}
+.pane{--low:200px;height:calc(var(--full,100vh) + var(--low));margin-bottom:calc(var(--low)*-1);scroll-padding-bottom:calc(24px + var(--low))}
+.pane::after{content:'';flex:none;height:var(--low)}
+.pane:last-child::after{height:calc(var(--low) + 1px)}
+.paged:has(dialog[open]) .pane{clip-path:inset(0 0 var(--low))}
 .paged{scrollbar-width:none}.paged::-webkit-scrollbar{display:none}
 .pane>*{flex:1 0 auto}
 .pane>.next{flex:none;position:relative;z-index:12;display:grid;place-items:center;width:76px;height:48px;margin:-63px auto 15px;padding:0;border:0;border-radius:12px;background:none;color:#E03F0B;cursor:pointer;-webkit-tap-highlight-color:transparent}

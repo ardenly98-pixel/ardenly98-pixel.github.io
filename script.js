@@ -353,6 +353,32 @@
   const soft = (t) => 1 - (1 - t) ** 4 * (1 + 4 * t);
   const quick = (t) => 1 - (1 - t) ** 3;
 
+  /* 새 아이폰은 시계 줄과 주소 막대 뒤까지 페이지를 비춰 보인다. 멈춰 있을 때는 지금 구역만 남기고
+     바탕과 시계 줄도 그 구역 색으로 맞춰서 어느 기종에서도 앞뒤 구역이 비치지 않게 한다.
+     넘어가는 동안에는 지나가는 구역만 보이고, 거의 다 오면 떠난 구역을 먼저 지운다.
+     안내지나 증빙 창이 열리면 시계 줄과 주소 막대 자리도 함께 어두워진다 */
+  const bar = $('meta[name="theme-color"]');
+  let lone = -1;
+  function alone() {
+    if (!paged) return;
+    const at = Math.min(panes.length - 1, Math.max(0, scrollY / full));
+    const near = Math.round(at);
+    const goal = glide.id ? Math.round(glide.to / full) : near;
+    const here = Math.abs(at - goal) * full < (glide.id ? 120 : 2);
+    const low = Math.floor(Math.min(at, goal));
+    const high = Math.ceil(Math.max(at, goal));
+    panes.forEach((pane, i) => pane.classList.toggle('away', here ? i !== goal : i < low || i > high));
+    const dim = Boolean(opened());
+    const now = near + (dim ? 0.5 : 0);
+    if (lone === now) return;
+    lone = now;
+    const plain = panes[near].style.backgroundColor;
+    const color = dim ? 'rgb(' + plain.match(/\d+/g).map((v, i) => Math.round(v * 0.28 + [8, 14, 22][i] * 0.72)).join(', ') + ')' : plain;
+    document.documentElement.style.backgroundColor = color;
+    document.body.style.backgroundColor = color;
+    bar.content = color;
+  }
+
   function halt() {
     cancelAnimationFrame(glide.id);
     glide.id = 0;
@@ -369,8 +395,10 @@
       jump(from + (y - from) * ease(t));
       if (t > 0.72) glide.locked = false;
       glide.id = t < 1 ? requestAnimationFrame(step) : 0;
+      if (!glide.id) alone();
     };
     glide.id = requestAnimationFrame(step);
+    alone();
   }
 
   /* 휠이 멈춰 설 자리: 구역 첫 줄, 긴 구역은 한 화면씩 */
@@ -475,6 +503,10 @@
     } catch { /* 저장할 수 없는 창에서는 처음부터 본다 */ }
     fitPanes();
     panes[place].scrollTop = deep;
+    alone();
+    addEventListener('scroll', alone, { passive: true });
+    addEventListener('resize', alone);
+    $$('dialog').forEach((box) => new MutationObserver(alone).observe(box, { attributeFilter: ['open'] }));
     addEventListener('pagehide', () => {
       try { sessionStorage.setItem('place', JSON.stringify([place, Math.round(panes[place].scrollTop)])); } catch { /* 위와 같다 */ }
     });
@@ -592,6 +624,7 @@
     if (paged) panes[0].scrollTop = 0;
     jump(0);
     follow();
+    alone();
     /* 움직이던 도중에 누르면 남은 힘에 조금 밀리므로 잠깐 붙잡아 둔다 */
     let frames = 0;
     const settle = () => {
