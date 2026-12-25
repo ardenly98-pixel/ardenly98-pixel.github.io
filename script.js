@@ -3,12 +3,16 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const label = (button) => button.firstChild.textContent.trim();
 
-  /* 동그라미 고르기: 첫 화면의 주제, 강의 목록, 문의 쪽지가 함께 움직인다 */
+  /* 동그라미 고르기: 첫 화면의 주제, 강의 안내지, 문의 쪽지가 함께 움직인다 */
   const topics = $$('[data-topic]');
   const lectures = $$('[data-lec]');
+  const openers = $$('[data-open]');
+  const guides = new Map($$('.guide').map((g) => [g.dataset.slug, g]));
+  const lecOf = new Map(topics.map((b) => [label(b), b.dataset.topic]));
   const hours = $$('[data-hour]');
   const org = $('#ask-org');
   const day = $('#ask-day');
+  const back = $('#ask-back');
   const mail = $('[data-mail]');
   const help = $('[data-help]');
   const slip = $$('#contact [data-lec]');
@@ -26,39 +30,54 @@
       '',
       '보내는 곳: ' + org.value.trim(),
       ...(chosen.length ? chosen : ['']).map((name) => '강의: ' + name),
-      ...[...picked.topics].map((button) => '주제: ' + label(button)),
+      ...[...picked.topics].map((name) => '주제: ' + name),
       '시간: ' + picked.hour + '시간',
       '날짜: ' + day.value.trim(),
+      '답장 받을 곳: ' + back.value.trim(),
       '',
       '편하신 때 답장 부탁드립니다.',
     ].join('\r\n');
   }
 
+  const tell = (...lines) => help.replaceChildren(...lines.flatMap((line) => [el('span', '', line), ' ']));
+
   function write() {
     const subject = ('강의 문의 ' + org.value.trim()).trim();
     mail.href = 'mailto:ksk1993@korea.kr?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(message());
-    help.textContent = '카카오톡을 누르면 문의 글이 복사됩니다.';
+    tell('카카오톡을 누르면 문의 글이 복사됩니다.', '채팅창에 붙여 넣어 주세요.');
   }
 
   function draw() {
-    topics.forEach((b) => b.setAttribute('aria-pressed', picked.topics.has(b)));
+    topics.forEach((b) => b.setAttribute('aria-pressed', picked.topics.has(label(b))));
     lectures.forEach((b) => b.setAttribute('aria-pressed', picked.lectures.has(b.dataset.lec)));
+    openers.forEach((b) => b.classList.toggle('picked', picked.lectures.has(guides.get(b.dataset.open).dataset.key)));
     hours.forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.hour) === picked.hour));
     $('[data-num]').textContent = picked.hour;
     $$('[data-unit]').forEach((el) => { el.textContent = picked.hour + el.dataset.unit; });
 
+    guides.forEach((g) => {
+      const sums = [0, 0];
+      $$('[data-min]', g).forEach((row, n) => {
+        const minutes = Number(row.dataset.min.split(',')[picked.hour - 1]);
+        sums[n < 2 ? 0 : 1] += minutes;
+        $('b', row).textContent = minutes + '분';
+        row.style.setProperty('--m', minutes);
+      });
+      $$('[data-sum]', g).forEach((b) => { b.textContent = sums[b.dataset.sum]; });
+    });
     const t = picked.topics.size;
     const l = picked.lectures.size;
-    const many = '고른 강의 ' + l + '개 문의하기';
-    $('[data-cta="topics"]').textContent = t ? '고른 연수 ' + t + '개 문의하기' : l ? many : '강의 문의하기';
-    const [only] = picked.lectures;
-    $('[data-cta="lectures"]').textContent = l > 1 ? many : l ? nameOf(only).replace(/^(교사|학부모) /, '') + ' ' + picked.hour + (only === 'd' ? '차시' : '시간') + ' 문의하기' : '강의 문의하기';
+    /* 첫 화면에서는 주제에 동그라미를 친 뒤에만 그 옆에 버튼이 나온다 */
+    const cta = $('[data-cta="topics"]');
+    cta.hidden = !t;
+    cta.textContent = '고른 연수 ' + t + '개 문의하기';
+    $('.pin .ask').textContent = l ? '고른 강의 ' + l + '개 문의하기' : '강의 문의하기';
 
     const row = $('[data-topic-row]');
     row.hidden = !t;
     /* PC에서는 고른 주제를 두 줄까지만 보여 쪽지가 화면보다 길어지지 않게 한다. 메일에는 모두 적힌다 */
     const box = $('[data-topics]');
-    const names = [...picked.topics].map(label);
+    const names = [...picked.topics];
     const show = (n) => box.replaceChildren(...[...names.slice(0, n), ...(n < names.length ? ['외 ' + (names.length - n) + '개'] : [])].map((name) => el('span', '', name)));
     show(names.length);
     if (!narrow.matches) for (let n = names.length - 1; n > 0 && box.offsetHeight > parseFloat(getComputedStyle(box).lineHeight) * 2.5; n -= 1) show(n);
@@ -70,11 +89,12 @@
   topics.forEach((b) => b.addEventListener('click', () => {
     clearSamples();
     const key = b.dataset.topic;
-    if (picked.topics.delete(b)) {
-      const left = [...picked.topics].some((other) => other.dataset.topic === key);
+    const name = label(b);
+    if (picked.topics.delete(name)) {
+      const left = [...picked.topics].some((other) => lecOf.get(other) === key);
       if (!left && picked.byTopic.delete(key)) picked.lectures.delete(key);
     } else {
-      picked.topics.add(b);
+      picked.topics.add(name);
       if (!picked.lectures.has(key)) { picked.lectures.add(key); picked.byTopic.add(key); }
     }
     draw();
@@ -84,17 +104,102 @@
     clearSamples();
     const key = b.dataset.lec;
     picked.byTopic.delete(key);
-    if (picked.lectures.delete(key)) topics.filter((t) => t.dataset.topic === key).forEach((t) => picked.topics.delete(t));
+    if (picked.lectures.delete(key)) [...picked.topics].filter((name) => lecOf.get(name) === key).forEach((name) => picked.topics.delete(name));
     else picked.lectures.add(key);
     draw();
   }));
 
   hours.forEach((b) => b.addEventListener('click', () => { picked.hour = Number(b.dataset.hour); draw(); }));
-  [org, day].forEach((input) => input.addEventListener('input', write));
+  [org, day, back].forEach((input) => input.addEventListener('input', write));
 
   $('[data-copy]').addEventListener('click', () => {
-    if (!navigator.clipboard) return;
-    navigator.clipboard.writeText(message()).then(() => { help.textContent = '문의 글을 복사했습니다.'; }, () => {});
+    copyText(message()).then((ok) => { if (ok) tell('문의 글을 복사했습니다.', '채팅창에 붙여 넣어 주세요.'); });
+  });
+
+  /* 학교 컴퓨터에는 메일 프로그램이 없는 때가 많다. 메일을 눌러도 글을 복사해 두고 보낼 주소를 알려 준다 */
+  mail.addEventListener('click', () => {
+    copyText(message()).then((ok) => { if (ok) tell('문의 글도 복사해 두었습니다.', '메일 창이 열리지 않으면', 'ksk1993@korea.kr로 붙여 보내 주세요.'); });
+  });
+
+  /* 복사 권한이 막힌 창에서는 옛 방식으로 한 번 더 복사한다 */
+  async function copyText(text, host = document.body) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const before = document.activeElement;
+      const area = el('textarea', 'sr');
+      area.value = text;
+      area.readOnly = true;
+      host.append(area);
+      area.focus({ preventScroll: true });
+      area.setSelectionRange(0, text.length);
+      const done = document.execCommand('copy');
+      area.remove();
+      if (before) before.focus({ preventScroll: true });
+      return done;
+    }
+  }
+
+  /* 강의 안내지: 강의 이름을 누르면 시간별 흐름과 준비물이 담긴 종이가 펼쳐진다. 주소 끝에 이름이 붙어 되돌아가기로도 닫힌다 */
+  const opened = () => $('dialog[open]');
+  const wanted = location.hash.slice(1);
+  openers.forEach((b) => $('[data-art]', guides.get(b.dataset.open)).append($('.pk svg', b.closest('.row')).cloneNode(true)));
+  function openGuide(slug, push) {
+    const guide = guides.get(slug);
+    /* 화살표를 빠르게 두 번 누를 때 넘어온 구역의 강의가 함께 눌리지 않게 한다 */
+    if (!guide || opened() || (push && glide.id)) return;
+    if (push) {
+      /* 주소 끝에 구역 이름이 남아 있으면 닫을 때 그 구역 첫 줄로 끌려가므로 먼저 지운다 */
+      if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+      history.pushState({ guide: slug }, '', '#' + slug);
+    }
+    $('.gn', guide).textContent = '';
+    guide.showModal();
+    $('.gh', guide).focus({ preventScroll: true });
+    guide.scrollTop = 0;
+  }
+  openers.forEach((b) => b.closest('.row').addEventListener('click', () => openGuide(b.dataset.open, true)));
+  guides.forEach((guide, slug) => {
+    const note = $('.gn', guide);
+    const copy = (text, done) => copyText(text, guide).then((ok) => { note.textContent = ok ? done : '복사하지 못했습니다. 다시 한 번 눌러 주세요.'; });
+    guide.addEventListener('click', (event) => { if (event.target === guide || event.target.closest('[data-shut]')) guide.close(); });
+    guide.addEventListener('close', () => {
+      if (history.state && history.state.guide === slug) history.back();
+      else if (location.hash === '#' + slug) history.replaceState(null, '', location.pathname + location.search);
+    });
+    $('[data-ask]', guide).addEventListener('click', () => {
+      clearSamples();
+      picked.lectures.add(guide.dataset.key);
+      draw();
+      guide.close();
+    });
+    $('[data-plan]', guide).addEventListener('click', () => {
+      const { key, name, who, goal, need, get, per, hours: unit } = guide.dataset;
+      const chosen = [...picked.topics].filter((topic) => lecOf.get(topic) === key);
+      copy([
+        '강의명: ' + name,
+        '대상: ' + who,
+        '시간: ' + picked.hour + unit + ' (' + picked.hour * per + '분)',
+        ...(chosen.length ? ['주제: ' + chosen.join(' / ')] : []),
+        '목표: ' + goal,
+        '내용:',
+        ...$$('[data-min]', guide).map((row) => ' - ' + row.dataset.step + ' (' + $('b', row).textContent + '): ' + $('span', row).textContent),
+        '결과물: ' + get,
+        '준비물: ' + need,
+        '강사: 김상근 (초등학교 교사)',
+        '약력:',
+        ' - 교육부 AI 디지털 기반 교육혁신 멘토교원 (2024)',
+        ' - 한국교육학술정보원 디지털 지식샘터 강사 (2024~2026)',
+        ' - 경기도교육청 AI 디지털 시민교육 거점학교 운영 주무 (2027)',
+        '문의: ksk1993@korea.kr',
+      ].join('\r\n'), '복사했습니다. 계획서에 붙여 넣어 주세요!');
+    });
+  });
+  addEventListener('popstate', () => {
+    const slug = location.hash.slice(1);
+    guides.forEach((guide, name) => { if (guide.open && name !== slug) guide.close(); });
+    if (guides.has(slug)) openGuide(slug, false);
   });
 
   /* 명함, 표창장, 위촉장 크게 보기 */
@@ -152,15 +257,17 @@
 
   /* PC에서는 휠을 한 번 굴리면 다음 화면으로 넘어간다. 화면보다 긴 구역은 안에서 나누어 넘긴다. */
   const blocks = [$('#home'), ...$$('main > section')];
+  const dark = new Set(['method', 'reviews', 'profile']);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const topOf = (block) => Math.round(block.getBoundingClientRect().top + scrollY);
   const jump = (y) => scrollTo({ top: y, behavior: 'instant' });
   const busyTyping = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
-  const off = () => calm.matches || dialog.open || (window.visualViewport && visualViewport.scale > 1.01);
-  /* 증빙 창이 열려 있으면 뒤 화면을 움직이지 않는다 */
+  const off = () => calm.matches || Boolean(opened()) || (window.visualViewport && visualViewport.scale > 1.01);
+  /* 안내지나 증빙 창이 열려 있으면 뒤 화면을 움직이지 않는다 */
   const holdBehind = (event) => {
-    if (dialog.open && event.cancelable && dialog.scrollHeight <= dialog.clientHeight + 1) event.preventDefault();
-    return dialog.open;
+    const box = opened();
+    if (box && event.cancelable && box.scrollHeight <= box.clientHeight + 1) event.preventDefault();
+    return Boolean(box);
   };
   const glide = { id: 0, to: 0, locked: false };
   const paged = matchMedia('(pointer: coarse)').matches && !calm.matches;
@@ -252,7 +359,7 @@
     if (!busyTyping()) return;
     /* 자판이 올라와 창이 줄면 쓰던 칸이 보이게 한다 */
     const { top, bottom } = document.activeElement.getBoundingClientRect();
-    if (top < 20 || bottom > full - 20) panes[place].scrollTop += (top + bottom - full) / 2;
+    if (top < 76 || bottom > full - 20) panes[place].scrollTop += (top + bottom - full) / 2;
   }
   const nearest = () => Math.min(panes.length - 1, Math.max(0, Math.round(scrollY / full)));
 
@@ -265,10 +372,10 @@
       panes.push(pane);
     });
     /* 구역 끝에 작은 화살표를 두어 다음 구역이 있음을 알린다. 누르면 넘어간다 */
-    const names = { lecture: '강의', reviews: '수강생 후기', cases: '수업 사례', files: '자료', profile: '강사 소개', contact: '강의 문의' };
+    const names = { method: '해내다', lecture: '강의', reviews: '수강생 후기', cases: '수업 사례', files: '자료', profile: '강사 소개', contact: '강의 문의' };
     const reached = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('here', e.isIntersecting)), { threshold: 0.7 });
     panes.slice(0, -1).forEach((pane, i) => {
-      const next = el('button', ['reviews', 'profile'].includes(blocks[i].id) ? 'next lit' : 'next');
+      const next = el('button', dark.has(blocks[i].id) ? 'next lit' : 'next');
       next.type = 'button';
       next.setAttribute('aria-label', '다음 구역 ' + names[blocks[i + 1].id] + ' 보기');
       next.innerHTML = '<svg viewBox="0 0 32 20" aria-hidden="true"><path d="M3.4 4.4 C7.9 8.3 12 12.3 16.3 16.2 C20.2 12.1 24.3 7.9 28.7 3.7"/></svg>';
@@ -338,7 +445,7 @@
     };
     const soon = () => { clearTimeout(still); still = setTimeout(align, 170); };
     addEventListener('scroll', soon, { passive: true });
-    dialog.addEventListener('close', soon);
+    $$('dialog').forEach((box) => box.addEventListener('close', soon));
     if (window.visualViewport) visualViewport.addEventListener('resize', soon);
   }
 
@@ -351,6 +458,101 @@
   }, { passive: true });
   addEventListener('resize', () => { if (!paged && !narrow.matches && resting && !glide.id) jump(topOf(resting)); });
 
+  /* 휴대폰 첫 화면은 한 화면에 꼭 맞게: 글과 대상 이름을 놓고 남은 자리에 사진을 채운다 */
+  const hold = $('#home .hold');
+  function fitPhoto() {
+    const stage = hold.firstElementChild;
+    if (getComputedStyle(hold).display === 'contents') stage.style.removeProperty('--s');
+    else stage.style.setProperty('--s', Math.min(hold.clientHeight / 858, innerWidth * 0.00121) + 'px');
+  }
+  fitPhoto();
+  addEventListener('resize', fitPhoto);
+  if (document.fonts) document.fonts.ready.then(fitPhoto);
+
+  /* 첫 화면에서 교사 연수, 학생 특강, 학부모 연수를 누르면 강의 구역의 그 자리로 가고 대상 이름에 동그라미를 친다 */
+  const groups = $$('#lecture .grp');
+  $$('[data-go]').forEach((link) => link.addEventListener('click', (event) => {
+    const group = groups.find((g) => g.id === link.dataset.go);
+    clearSamples();
+    groups.forEach((g) => g.classList.remove('hit'));
+    void group.offsetWidth;
+    group.classList.add('hit');
+    if (!paged) return;
+    event.preventDefault();
+    place = panes.findIndex((pane) => pane.contains(group));
+    const pane = panes[place];
+    history.pushState(null, '', '#' + blocks[place].id);
+    pane.scrollTop = 0;
+    if (group !== groups[0]) pane.scrollTop = group.getBoundingClientRect().top - pane.getBoundingClientRect().top - full * 0.13;
+    glideTo(place * full, 440, quick);
+  }));
+
+  /* 첫 화면을 벗어나면 강의 문의하기가 늘 떠 있고, 두 구역 넘게 내려오면 맨 위로가 함께 뜬다.
+     구역 안에서 내려 읽을 때는 버튼 뒤에 구역 색을 깔아 글과 겹치지 않게 한다 */
+  const pin = $('.pin');
+  const paints = blocks.map((block) => getComputedStyle(block).backgroundColor);
+  function follow() {
+    let at = 0;
+    if (paged) at = Math.min(panes.length - 1, Math.max(0, Math.floor((scrollY + 40) / full)));
+    else blocks.forEach((block, i) => { if (topOf(block) <= scrollY + 40) at = i; });
+    const y = paged ? panes[at].scrollTop : scrollY - topOf(blocks[at]);
+    const { id } = blocks[at];
+    pin.style.setProperty('--bg', paints[at]);
+    pin.classList.toggle('lt', dark.has(id));
+    pin.classList.toggle('see', at > 0);
+    pin.classList.toggle('far', at > 1);
+    pin.classList.toggle('last', id === 'contact');
+    pin.classList.toggle('over', at > 0 && y > 8);
+  }
+  addEventListener('scroll', follow, { passive: true });
+  addEventListener('resize', follow);
+  panes.forEach((pane) => pane.addEventListener('scroll', follow, { passive: true }));
+  follow();
+
+  /* 맨 위로: 지나온 구역을 거슬러 가지 않고 첫 화면이 바로 내려온다 */
+  function toTop() {
+    halt();
+    place = 0;
+    if (paged) panes[0].scrollTop = 0;
+    jump(0);
+    follow();
+    /* 움직이던 도중에 누르면 남은 힘에 조금 밀리므로 잠깐 붙잡아 둔다 */
+    let frames = 0;
+    const settle = () => {
+      if (glide.id) return;
+      if (scrollY) jump(0);
+      frames += 1;
+      if (frames < 20) requestAnimationFrame(settle);
+    };
+    requestAnimationFrame(settle);
+  }
+  $('.pin .up').addEventListener('click', (event) => {
+    event.preventDefault();
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    if (calm.matches || !document.startViewTransition) { toTop(); return; }
+    document.documentElement.classList.add('rise');
+    document.startViewTransition(toTop).finished.finally(() => document.documentElement.classList.remove('rise'));
+  });
+
+  /* 휴대폰에서는 이력을 기관마다 접어 두고 누르면 펼친다 */
+  const orgs = $$('#profile .yr');
+  function fold() {
+    orgs.forEach((org, i) => {
+      const title = $('.y', org);
+      const button = $('.fold', title);
+      if (narrow.matches === Boolean(button)) return;
+      if (button) { title.textContent = button.firstChild.textContent; org.classList.remove('shut'); return; }
+      const next = el('button', 'fold', title.textContent, el('span', '', $$('.li', org).length + '건'), el('i', ''));
+      next.type = 'button';
+      const set = (open) => { next.setAttribute('aria-expanded', open); org.classList.toggle('shut', !open); };
+      next.addEventListener('click', () => set(org.classList.contains('shut')));
+      title.replaceChildren(next);
+      set(i === 0);
+    });
+  }
+  fold();
+  narrow.addEventListener('change', fold);
+
   /* 화면에 들어올 때 동그라미를 그린다 */
   const sections = $$('main section');
   if ('IntersectionObserver' in window) {
@@ -361,4 +563,8 @@
   } else {
     sections.forEach((s) => s.classList.add('seen'));
   }
+
+  /* 안내지를 펼친 채 새로고침하면 그 안내지를 다시 연다 */
+  if (guides.has(wanted)) openGuide(wanted, false);
+  draw();
 })();
