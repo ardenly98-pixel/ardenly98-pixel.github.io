@@ -320,7 +320,7 @@
       const board = p.board || '자료';
       if (!boards.has(board)) boards.set(board, []);
       const link = el('a', 'i', el('span', '', el('span', 'n', p.name || p.title), el('span', 'd', p.note || p.description || '')), el('span', 't', /chatgpt\.com|gemini\.google/.test(p.link) ? '열기' : '받기'));
-      Object.assign(link, { href: p.link, target: '_blank', rel: 'noopener noreferrer' });
+      Object.assign(link, { href: p.link }, p.file ? { download: p.file } : { target: '_blank', rel: 'noopener noreferrer' });
       boards.get(board).push(el('li', '', link));
     });
     const groups = [...boards].filter(([, items]) => items.length).map(([board, items]) => el('div', 'g', el('h3', 'k', boardNames[board] || board), el('ul', 'ls', ...items)));

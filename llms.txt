@@ -29,3 +29,5 @@
 
 - 우리 반 AI 약속 양식: https://skssam.pages.dev/assets/files/class-ai-promise.pdf
 - 우리 집 AI 약속 양식: https://skssam.pages.dev/assets/files/home-ai-promise.pdf
+- 나만의 동화책 만들기 학생 안내서와 활동지: https://skssam.pages.dev/assets/files/ai-storybook.pdf
+- 학급 뮤직비디오 만들기 활동지와 스토리보드: https://skssam.pages.dev/assets/files/ai-music-video.pdf
