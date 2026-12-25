@@ -22,7 +22,7 @@
     return $('.wh', button.closest('.g')).textContent.trim() + ' ' + label(button);
   };
 
-  function message() {
+  function message(chat) {
     const chosen = slip.filter((b) => picked.lectures.has(b.dataset.lec)).map((b) => nameOf(b.dataset.lec));
     return [
       '안녕하세요 상근쌤',
@@ -33,7 +33,7 @@
       ...[...picked.topics].map((name) => '주제: ' + name),
       '시간: ' + picked.hour + '시간',
       '날짜: ' + day.value.trim(),
-      '답장 받을 곳: ' + back.value.trim(),
+      ...(chat && !back.value.trim() ? [] : ['답장 받을 곳: ' + back.value.trim()]),
       '',
       '편하신 때 답장 부탁드립니다.',
     ].join('\r\n');
@@ -44,7 +44,7 @@
   function write() {
     const subject = ('강의 문의 ' + org.value.trim()).trim();
     mail.href = 'mailto:ksk1993@korea.kr?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(message());
-    tell('적어 주신 연락처는 답장에만 씁니다.', '카카오톡을 누르면 문의 글이 복사됩니다.');
+    tell('적어 주신 연락처는 답장에만 씁니다.');
   }
 
   function draw() {
@@ -112,9 +112,78 @@
   hours.forEach((b) => b.addEventListener('click', () => { picked.hour = Number(b.dataset.hour); draw(); }));
   [org, day, back].forEach((input) => input.addEventListener('input', write));
 
-  $('[data-copy]').addEventListener('click', () => {
-    copyText(message()).then((ok) => { if (ok) tell('문의 글을 복사했습니다.', '채팅창에 붙여 넣어 주세요.'); });
+  /* 카카오톡 문의: 글을 복사했다는 팝업을 크게 보여 주고 잠시 뒤 채팅방으로 들어간다.
+     휴대폰은 저절로 여는 새 창이 막히므로 같은 창에서 열고, PC는 새 창에서 연다 */
+  const talk = $('#talk');
+  const room = $('[data-room]', talk);
+  const hand = matchMedia('(pointer: coarse)').matches;
+  const paste = hand ? '입력창을 길게 누르면 붙여넣기가 나옵니다.' : '채팅창에서 ' + (/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl+') + 'V를 누르면 글이 들어갑니다.';
+  let leave = 0;
+  room.target = hand ? '_self' : '_blank';
+
+  function face(state) {
+    talk.dataset.state = state;
+    $$('[data-when]', talk).forEach((part) => { part.hidden = !part.dataset.when.split(' ').includes(state); });
+    $('[data-how]', talk).hidden = state === 'went' && !hand;
+    $('[data-how]', talk).textContent = state === 'blocked' ? '단추를 누르면 채팅방이 열립니다.' : paste;
+    $('[data-other]', talk).hidden = state !== 'went' || hand;
+  }
+
+  /* 채팅방이 열리기까지 잠깐 비는 동안 단추 글이 먼저 바뀌지 않게, 화면이 가려진 뒤에 바꾼다 */
+  function left() {
+    const turn = () => {
+      clearTimeout(late);
+      document.removeEventListener('visibilitychange', turn);
+      if (talk.open) face('went');
+    };
+    const late = setTimeout(turn, 3000);
+    document.addEventListener('visibilitychange', turn);
+  }
+
+  function enter() {
+    leave = 0;
+    if (hand) {
+      left();
+      location.assign(room.href);
+      return;
+    }
+    const tab = window.open(room.href, '_blank');
+    if (tab) tab.opener = null;
+    face(tab ? 'went' : 'blocked');
+  }
+
+  $('[data-copy]').addEventListener('click', (event) => {
+    const text = message(true);
+    if (!talk.showModal || event.metaKey || event.ctrlKey || event.shiftKey) { copyText(text); return; }
+    event.preventDefault();
+    if (opened()) return;
+    const bubble = $('[data-text]', talk);
+    const blank = !org.value.trim() || !picked.lectures.size || !day.value.trim();
+    bubble.textContent = text.replace(/\r/g, '');
+    $('[data-next]', talk).replaceChildren(...['채팅방에 붙여 넣고', blank ? '빈칸을 채워 보내 주세요.' : '보내 주세요.'].flatMap((part) => [el('span', '', part), ' ']));
+    face('copied');
+    talk.showModal();
+    $('h2', talk).focus({ preventScroll: true });
+    talk.scrollTop = 0;
+    bubble.scrollTop = 0;
+    bubble.classList.toggle('more', bubble.scrollHeight > bubble.clientHeight + 6);
+    leave = setTimeout(enter, 1800);
+    copyText(text, talk).then((ok) => {
+      if (ok || !leave) return;
+      clearTimeout(leave);
+      leave = 0;
+      face('fail');
+      $('h2', talk).focus({ preventScroll: true });
+    });
   });
+  room.addEventListener('click', () => {
+    clearTimeout(leave);
+    leave = 0;
+    left();
+  });
+  talk.addEventListener('close', () => { clearTimeout(leave); leave = 0; });
+  talk.addEventListener('click', (event) => { if (event.target === talk || event.target.closest('[data-shut]')) talk.close(); });
+  $('[data-other] button', talk).addEventListener('click', () => { talk.close(); $('[data-send]').focus(); });
 
   /* 학교 컴퓨터에는 메일 프로그램이 없는 때가 많다. 메일을 눌러도 글을 복사해 두고 보낼 주소를 알려 준다 */
   mail.addEventListener('click', () => {

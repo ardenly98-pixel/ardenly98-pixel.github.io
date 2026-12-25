@@ -165,6 +165,46 @@ body>.pane{overscroll-behavior-y:auto}
 @media(max-width:350px){.gw{grid-template-columns:54px minmax(0,1fr)}.gf li{grid-template-columns:54px 42px minmax(0,1fr);font-size:calc((16px)*var(--tb,1))}.gf small{font-size:calc((14px)*var(--tb,1))}}
 @media(prefers-reduced-motion:reduce){.guide[open],.gb .mk path{animation:none}.gf i,.pin a{transition:none}}
 
+/* 카카오톡 문의 팝업 */
+.talk{--g:clamp(.72px,min(.069444vw,.106383vh),1.25px);box-sizing:border-box;width:min(92vw,calc(var(--g)*590));max-width:none;max-height:100vh;max-height:100dvh;padding:calc(var(--g)*18) 0 0;border:0;background:none;color:#14202E;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+.talk[open]{animation:lift .26s cubic-bezier(.2,.8,.2,1)}
+.talk .ts{position:relative;padding:calc(var(--g)*52) calc(var(--g)*50) calc(var(--g)*34);background:#FFFFFF}
+.talk .tp{position:absolute;left:calc(var(--g)*50);top:calc(var(--g)*-14);width:calc(var(--g)*104);height:calc(var(--g)*30);background:#FF5A26;transform:rotate(-2.5deg)}
+.talk .gx{position:absolute;float:none;margin:0;top:calc(var(--g)*14);right:calc(var(--g)*14)}
+.talk h2{margin:0 0 0 calc(var(--g)*-3);font-size:calc((calc(var(--g)*66))*var(--tb,1));font-weight:850;line-height:1.17;letter-spacing:-.065em;white-space:nowrap;outline:none}
+.talk h2 .w{position:relative;display:inline-block}
+.talk .mk{position:absolute;left:-13%;top:-7%;width:122%;height:117%;overflow:visible;pointer-events:none}
+.talk .mk path{animation:mark .5s ease-in-out .12s backwards}
+.talk .ty{margin:calc(var(--g)*16) 0 0;font-size:calc((calc(var(--g)*24))*var(--tb,1));font-weight:650;line-height:1.5;letter-spacing:-.04em}
+.talk .tr{display:grid;justify-items:end;margin:calc(var(--g)*28) calc(var(--g)*-50) 0;padding:calc(var(--g)*24) calc(var(--g)*50) calc(var(--g)*26);background:#BFD9F2}
+.talk .tb{position:relative;box-sizing:border-box;max-width:86%;max-height:min(calc(var(--g)*222),calc(100vh - var(--g)*500));margin:0;padding:calc(var(--g)*15) calc(var(--g)*20);border-radius:calc(var(--g)*16) calc(var(--g)*3) calc(var(--g)*16) calc(var(--g)*16);background:#FEE500;font-size:calc((max(14px,calc(var(--g)*17.5)))*var(--tb,1));font-weight:550;line-height:1.5;letter-spacing:-.03em;white-space:pre-line;overflow-wrap:anywhere;overflow-y:auto;transform-origin:100% 0;animation:say .32s cubic-bezier(.2,.9,.3,1.25) .16s backwards}
+.talk .ty span{display:inline-block}
+.talk .tb.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
+.talk .tg{position:relative;display:grid;place-items:center;box-sizing:border-box;min-height:calc(var(--g)*66);margin-top:calc(var(--g)*28);padding:0 calc(var(--g)*20);border-radius:99px;background:#FEE500;color:#14202E;font-size:calc((calc(var(--g)*22))*var(--tb,1));font-weight:750;letter-spacing:-.035em;text-align:center;text-decoration:none;overflow:hidden;isolation:isolate}
+.talk .tg i{position:absolute;z-index:-1;inset:0;background:#FFF6B8;transform:translateX(101%)}
+.talk[data-state=copied] .tg i{animation:fill 1.8s linear backwards}
+.talk .tg:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.talk .tg:focus-visible,.talk .tn button:focus-visible{outline:3px solid #14202E;outline-offset:3px}
+.talk .tn{margin:calc(var(--g)*16) 0 0;color:#4A5766;font-size:calc((max(14px,calc(var(--g)*18)))*var(--tb,1));font-weight:550;line-height:1.5;letter-spacing:-.03em;text-align:center}
+.talk .tn button{padding:6px 2px;border:0;background:none;color:#14202E;font:inherit;font-weight:750;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;cursor:pointer}
+.talk[data-state=fail] .tb{-webkit-user-select:all;user-select:all;cursor:text}
+@keyframes say{from{opacity:0;transform:scale(.7)}}
+@keyframes fill{from{transform:none}}
+@media(max-width:1000px){
+.talk{--g:1px;width:min(92vw,460px);padding-top:16px}
+.talk .ts{padding:40px 24px 22px}
+.talk .tp{left:24px;top:-13px;width:92px;height:27px}
+.talk .gx{top:6px;right:6px}
+.talk h2{margin-left:-2px;font-size:calc((min(12.4vw,56px))*var(--tz,1))}
+.talk .ty{margin-top:12px;font-size:calc((min(4.9vw,21px))*var(--tz,1))}
+.talk .tr{margin:20px -24px 0;padding:18px 24px 20px}
+.talk .tb{max-width:90%;max-height:clamp(58px,calc(100vh - 446px),186px);max-height:clamp(58px,calc(100dvh - 446px),186px);padding:13px 17px;font-size:calc((15px)*var(--tb,1))}
+.talk .tg{min-height:60px;margin-top:20px;padding:0 14px;font-size:calc((min(4.9vw,20px))*var(--tz,1))}
+.talk .tn{margin-top:12px;font-size:calc((15px)*var(--tb,1))}
+}
+@media(hover:none){#contact .kt:hover{border-color:#FEE500;background:#FEE500}}
+@media(prefers-reduced-motion:reduce){.talk[open],.talk .mk path,.talk .tb,.talk[data-state=copied] .tg i{animation:none}}
+
 /* 첫 화면 */
 #home a{color:#14202E;text-decoration:none}
 #home a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
@@ -812,6 +852,7 @@ body>.pane{overscroll-behavior-y:auto}
 #contact .ok .mk{left:-9%;top:-11%;width:119%;height:122%}
 #contact .ok .mk path{animation-delay:.5s;animation-fill-mode:backwards}
 #contact button.pill{font-family:inherit;cursor:pointer}
+#contact .kt{border-color:#FEE500;background:#FEE500;color:#14202E}
 #contact .pill[aria-busy=true]{opacity:.62;cursor:progress}
 #contact .tx.need::placeholder{color:#CF3805}
 @media(prefers-reduced-motion:reduce){
