@@ -12,7 +12,6 @@
   const hours = $$('[data-hour]');
   const org = $('#ask-org');
   const day = $('#ask-day');
-  const back = $('#ask-back');
   const mail = $('[data-mail]');
   const help = $('[data-help]');
   const slip = $$('#contact [data-lec]');
@@ -22,7 +21,7 @@
     return $('.wh', button.closest('.g')).textContent.trim() + ' ' + label(button);
   };
 
-  function message(chat) {
+  function message() {
     const chosen = slip.filter((b) => picked.lectures.has(b.dataset.lec)).map((b) => nameOf(b.dataset.lec));
     return [
       '안녕하세요 상근쌤',
@@ -33,7 +32,6 @@
       ...[...picked.topics].map((name) => '주제: ' + name),
       '시간: ' + picked.hour + '시간',
       '날짜: ' + day.value.trim(),
-      ...(chat && !back.value.trim() ? [] : ['답장 받을 곳: ' + back.value.trim()]),
       '',
       '편하신 때 답장 부탁드립니다.',
     ].join('\r\n');
@@ -44,7 +42,7 @@
   function write() {
     const subject = ('강의 문의 ' + org.value.trim()).trim();
     mail.href = 'mailto:ksk1993@korea.kr?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(message());
-    tell('적어 주신 연락처는 답장에만 씁니다.');
+    tell();
   }
 
   function draw() {
@@ -110,7 +108,7 @@
   }));
 
   hours.forEach((b) => b.addEventListener('click', () => { picked.hour = Number(b.dataset.hour); draw(); }));
-  [org, day, back].forEach((input) => input.addEventListener('input', write));
+  [org, day].forEach((input) => input.addEventListener('input', write));
 
   /* 카카오톡 문의: 글을 복사했다는 팝업을 크게 보여 주고 잠시 뒤 채팅방으로 들어간다.
      휴대폰은 저절로 여는 새 창이 막히므로 같은 창에서 열고, PC는 새 창에서 연다 */
@@ -124,9 +122,7 @@
   function face(state) {
     talk.dataset.state = state;
     $$('[data-when]', talk).forEach((part) => { part.hidden = !part.dataset.when.split(' ').includes(state); });
-    $('[data-how]', talk).hidden = state === 'went' && !hand;
     $('[data-how]', talk).textContent = state === 'blocked' ? '단추를 누르면 채팅방이 열립니다.' : paste;
-    $('[data-other]', talk).hidden = state !== 'went' || hand;
   }
 
   /* 채팅방이 열리기까지 잠깐 비는 동안 단추 글이 먼저 바뀌지 않게, 화면이 가려진 뒤에 바꾼다 */
@@ -153,7 +149,7 @@
   }
 
   $('[data-copy]').addEventListener('click', (event) => {
-    const text = message(true);
+    const text = message();
     if (!talk.showModal || event.metaKey || event.ctrlKey || event.shiftKey) { copyText(text); return; }
     event.preventDefault();
     if (opened()) return;
@@ -183,87 +179,10 @@
   });
   talk.addEventListener('close', () => { clearTimeout(leave); leave = 0; });
   talk.addEventListener('click', (event) => { if (event.target === talk || event.target.closest('[data-shut]')) talk.close(); });
-  $('[data-other] button', talk).addEventListener('click', () => { talk.close(); $('[data-send]').focus(); });
 
   /* 학교 컴퓨터에는 메일 프로그램이 없는 때가 많다. 메일을 눌러도 글을 복사해 두고 보낼 주소를 알려 준다 */
   mail.addEventListener('click', () => {
     copyText(message()).then((ok) => { if (ok) tell('문의 글도 복사해 두었습니다.', '메일 창이 열리지 않으면', 'ksk1993@korea.kr로 붙여 보내 주세요.'); });
-  });
-
-  /* 문의 글을 바로 보낸다. 구글 설문지에 쌓이고 선생님께 알림 메일이 간다 */
-  const send = $('[data-send]');
-  const tray = $('#contact .bx');
-  const sheet = $('.pp', tray);
-  const done = $('.ok', tray);
-  const wants = () => slip.filter((b) => picked.lectures.has(b.dataset.lec)).map((b) => {
-    const names = [...picked.topics].filter((name) => lecOf.get(name) === b.dataset.lec);
-    return nameOf(b.dataset.lec) + (names.length ? ' (' + names.join(', ') + ')' : '');
-  }).join('\n');
-
-  [[org, '보내는 곳을 적어 주세요'], [back, '답장 받을 곳을 적어 주세요']].forEach(([input, ask]) => {
-    Object.assign(input.dataset, { ask, hint: input.placeholder });
-    input.addEventListener('input', () => { input.classList.remove('need'); input.placeholder = input.dataset.hint; });
-  });
-
-  async function deliver() {
-    const stop = new AbortController();
-    const timer = setTimeout(() => stop.abort(), 20000);
-    try {
-      const answer = await fetch('/ask', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ org: org.value, back: back.value, lecture: wants(), hour: picked.hour + '시간', day: day.value }),
-        signal: stop.signal,
-      });
-      return answer.ok && (await answer.json()).ok === true;
-    } catch {
-      return false;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  send.addEventListener('click', async () => {
-    if (send.getAttribute('aria-busy') === 'true') return;
-    const empty = [org, back].find((input) => !input.value.trim());
-    if (empty) {
-      empty.value = '';
-      empty.classList.add('need');
-      empty.placeholder = empty.dataset.ask;
-      tell(empty.dataset.ask + '.');
-      empty.focus();
-      return;
-    }
-    send.setAttribute('aria-busy', 'true');
-    tell('보내는 중입니다.');
-    const ok = await deliver();
-    send.removeAttribute('aria-busy');
-    if (!ok) {
-      tell('지금은 보내지 못했습니다.', '카카오톡이나 메일로 보내 주세요.');
-      return;
-    }
-    write();
-    $('[data-to]', done).textContent = back.value.trim();
-    done.hidden = false;
-    sheet.inert = true;
-    void done.offsetWidth;
-    tray.classList.add('sent');
-    setTimeout(() => {
-      tray.classList.add('gone');
-      done.focus({ preventScroll: true });
-      if (!narrow.matches) return;
-      /* 휴대폰에서는 쪽지가 접히므로 보냈다는 말이 화면 가운데에 오게 한다 */
-      const box = done.getBoundingClientRect();
-      (done.closest('.pane') || document.scrollingElement).scrollTop += box.top - (innerHeight - box.height) / 2;
-    }, calm.matches ? 0 : 620);
-  });
-
-  $('[data-again]').addEventListener('click', () => {
-    tray.classList.remove('sent', 'gone');
-    done.hidden = true;
-    sheet.inert = false;
-    org.focus({ preventScroll: true });
-    if (narrow.matches) (tray.closest('.pane') || document.scrollingElement).scrollTop += tray.getBoundingClientRect().top - 84;
   });
 
   /* 복사 권한이 막힌 창에서는 옛 방식으로 한 번 더 복사한다 */
