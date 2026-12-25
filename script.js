@@ -640,6 +640,17 @@
     sections.forEach((s) => s.classList.add('seen'));
   }
 
+  /* 책장은 눈에 들어올 때 왼쪽부터 꽂힌다 */
+  const shelf = $('.shf');
+  if ('IntersectionObserver' in window) {
+    const wait = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { shelf.classList.add('seen'); wait.disconnect(); }
+    }, { threshold: 0.35 });
+    wait.observe(shelf);
+  } else {
+    shelf.classList.add('seen');
+  }
+
   /* 안내지를 펼친 채 새로고침하면 그 안내지를 다시 연다 */
   if (guides.has(wanted)) openGuide(wanted, false);
   draw();
