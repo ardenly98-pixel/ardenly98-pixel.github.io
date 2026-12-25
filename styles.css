@@ -744,7 +744,19 @@ body>.pane{overscroll-behavior-y:auto}
 #contact .fc{margin:0;width:100%}
 #contact .tl{font-size:calc((17.5px)*var(--tb,1));column-gap:20px}
 }
+@media(max-width:1000px){
+#contact .tx{font-size:calc((20px)*var(--tz,1))}
+}
+@media(min-width:621px) and (max-width:1000px){
+#contact .two{grid-template-columns:calc(var(--u)*130) minmax(0,1fr);grid-template-rows:1fr 1fr}
+#contact .two>*{align-self:stretch}
+#contact .two .lb{display:grid;align-content:center}
+#contact .two .lb+.tx+.lb{padding-left:0}
+#contact .two .lb+.tx+.lb,#contact .two .lb+.tx+.lb+.tx{border-top:1.5px solid #14202E}
+#contact .two{min-height:140px}
+}
 @media(max-width:620px){
+#contact .tx{font-size:calc((19px)*var(--tb,1))}
 #contact .two .lb{display:block}
 #contact .two .lb+.tx+.lb{margin:6px 0 0;padding:14px 0 0;border-top:1.5px solid #14202E}
 }
@@ -771,6 +783,7 @@ body>.pane{overscroll-behavior-y:auto}
 #contact .hi .g:first-child{grid-column:1/-1}#contact .hi .g:last-child{grid-template-columns:auto minmax(0,1fr);column-gap:calc(var(--u)*24)}
 #contact .lb,#contact .wh{line-height:max(30px,calc(var(--u)*42))}#contact .pb{min-height:max(30px,calc(var(--u)*42))}#contact .tx{min-height:max(34px,calc(var(--u)*50))}
 #contact .tl{font-size:calc((max(14px,calc(var(--u)*19.5)))*var(--tz,1));line-height:max(25px,calc(var(--u)*34));column-gap:calc(var(--u)*24)}#contact .hi:has(.tl){align-items:center}
+@media(max-aspect-ratio:159/100){#contact .two{grid-template-columns:calc(var(--u)*130) minmax(0,1fr);grid-template-rows:1fr 1fr}#contact .two>*{align-self:stretch}#contact .two .lb{display:grid;align-content:center}#contact .two .lb+.tx+.lb{padding-left:0}#contact .two .lb+.tx+.lb,#contact .two .lb+.tx+.lb+.tx{border-top:1.5px solid #14202E}#contact .two{flex-grow:2;min-height:calc(var(--u)*112)}}
 #contact .ac{margin-top:calc(var(--u)*26)}#contact .pill{min-height:max(42px,calc(var(--u)*60));font-size:calc((max(14px,calc(var(--u)*20.5)))*var(--tz,1))}#contact .hp{margin-top:calc(var(--u)*14)}
 #contact .ft{width:100%;box-sizing:border-box;max-width:calc(var(--u)*1516);margin:calc(var(--u)*46) auto 0;padding-top:calc(var(--u)*24)}
 }
