@@ -24,6 +24,13 @@ dialog img{display:block;width:100%;height:auto;max-height:calc(94vh - 116px);ob
 body>.pane{overscroll-behavior-y:auto}
 .paged{scrollbar-width:none}.paged::-webkit-scrollbar{display:none}
 .pane>*{flex:1 0 auto}
+.pane>.next{flex:none;position:relative;z-index:12;display:grid;place-items:center;width:76px;height:48px;margin:-63px auto 15px;padding:0;border:0;border-radius:12px;background:none;color:#E03F0B;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pane>.lit{color:#FF5A26}
+.next svg{width:31px;height:20px;overflow:visible}
+.next path{fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.next.here svg{animation:nudge .95s cubic-bezier(.45,0,.25,1) .3s 2}
+.next:focus-visible{outline:3px solid currentColor;outline-offset:-3px}
+@keyframes nudge{0%,100%{transform:none}45%{transform:translateY(7px)}}
 
 /* 첫 화면 */
 #home a{color:#14202E;text-decoration:none}
@@ -500,3 +507,4 @@ body>.pane{overscroll-behavior-y:auto}
 }
 .paged #lecture,.paged #reviews,.paged #cases,.paged #files,.paged #profile,.paged #contact{min-height:0}
 .paged #home .in{min-height:var(--full)}
+@media(max-width:1000px){.paged #home .go,.paged #lecture,.paged #reviews,.paged #cases,.paged #files,.paged #profile{padding-bottom:84px}}

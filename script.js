@@ -264,6 +264,18 @@
       pane.append(block);
       panes.push(pane);
     });
+    /* 구역 끝에 작은 화살표를 두어 다음 구역이 있음을 알린다. 누르면 넘어간다 */
+    const names = { lecture: '강의', reviews: '수강생 후기', cases: '수업 사례', files: '자료', profile: '강사 소개', contact: '강의 문의' };
+    const reached = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('here', e.isIntersecting)), { threshold: 0.7 });
+    panes.slice(0, -1).forEach((pane, i) => {
+      const next = el('button', ['reviews', 'profile'].includes(blocks[i].id) ? 'next lit' : 'next');
+      next.type = 'button';
+      next.setAttribute('aria-label', '다음 구역 ' + names[blocks[i + 1].id] + ' 보기');
+      next.innerHTML = '<svg viewBox="0 0 32 20" aria-hidden="true"><path d="M3.4 4.4 C7.9 8.3 12 12.3 16.3 16.2 C20.2 12.1 24.3 7.9 28.7 3.7"/></svg>';
+      next.addEventListener('click', () => { place = i; turn(true); });
+      pane.append(next);
+      reached.observe(next);
+    });
     document.documentElement.classList.add('paged');
     const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
     if (target) place = Math.max(0, panes.findIndex((pane) => pane.contains(target)));
