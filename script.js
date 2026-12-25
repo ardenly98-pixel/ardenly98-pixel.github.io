@@ -217,9 +217,35 @@
     }
   }
 
+  /* 계획서에 붙여 넣을 글. 강의 안내 주소가 함께 가서 결재하는 분도 내용을 바로 볼 수 있다 */
+  function planText(guide, hour, chosen) {
+    const { slug, name, who, goal, need, get, per, hours: unit } = guide.dataset;
+    return [
+      '강의명: ' + name,
+      '대상: ' + who,
+      '시간: ' + hour + unit + ' (' + hour * per + '분)',
+      ...(chosen.length ? ['주제: ' + chosen.join(' / ')] : []),
+      '목표: ' + goal,
+      '내용:',
+      ...$$('[data-min]', guide).map((row) => ' - ' + row.dataset.step + ' (' + $('b', row).textContent + '): ' + $('span', row).textContent),
+      '결과물: ' + get,
+      '준비물: ' + need,
+      '강사: 김상근 (초등학교 교사)',
+      '약력:',
+      ' - 교육부 AI 디지털 기반 교육혁신 멘토교원 (2024)',
+      ' - 한국교육학술정보원 디지털 지식샘터 강사 (2024~2026)',
+      ' - 경기도교육청 AI 디지털 시민교육 거점학교 운영 주무 (2027)',
+      '강의 안내: https://skssam.pages.dev/' + slug,
+      '문의: ksk1993@korea.kr',
+    ].join('\r\n');
+  }
+
   /* 강의 안내지: 강의 이름을 누르면 시간별 흐름과 준비물이 담긴 종이가 펼쳐진다. 주소 끝에 이름이 붙어 되돌아가기로도 닫힌다 */
   const opened = () => $('dialog[open]');
   const wanted = location.hash.slice(1);
+  /* 안내지를 펼치면 주소창에 그 강의의 주소가 뜬다. 그대로 복사해 보내면 그 강의 소개 쪽이 열린다 */
+  const live = location.pathname === '/';
+  const named = () => location.hash.slice(1) || (live ? location.pathname.slice(1) : '');
   openers.forEach((b) => $('[data-art]', guides.get(b.dataset.open)).append($('.pk svg', b.closest('.row')).cloneNode(true)));
   function openGuide(slug, push) {
     const guide = guides.get(slug);
@@ -228,14 +254,19 @@
     if (push) {
       /* 주소 끝에 구역 이름이 남아 있으면 닫을 때 그 구역 첫 줄로 끌려가므로 먼저 지운다 */
       if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
-      history.pushState({ guide: slug }, '', '#' + slug);
+      history.pushState({ guide: slug }, '', (live ? '/' : '#') + slug);
     }
     $('.gn', guide).textContent = '';
     guide.showModal();
     $('.gh', guide).focus({ preventScroll: true });
     guide.scrollTop = 0;
   }
-  openers.forEach((b) => b.closest('.row').addEventListener('click', () => openGuide(b.dataset.open, true)));
+  openers.forEach((b) => b.closest('.row').addEventListener('click', (event) => {
+    /* 새 탭으로 여는 사람에게는 강의 소개 쪽을 그대로 열어 준다 */
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    openGuide(b.dataset.open, true);
+  }));
   guides.forEach((guide, slug) => {
     const note = $('.gn', guide);
     const copy = (text, done) => copyText(text, guide).then((ok) => { note.textContent = ok ? done : '복사하지 못했습니다. 다시 한 번 눌러 주세요.'; });
@@ -248,32 +279,16 @@
       clearSamples();
       picked.lectures.add(guide.dataset.key);
       draw();
+      if (live) history.replaceState(null, '', '/');
       guide.close();
     });
     $('[data-plan]', guide).addEventListener('click', () => {
-      const { key, name, who, goal, need, get, per, hours: unit } = guide.dataset;
-      const chosen = [...picked.topics].filter((topic) => lecOf.get(topic) === key);
-      copy([
-        '강의명: ' + name,
-        '대상: ' + who,
-        '시간: ' + picked.hour + unit + ' (' + picked.hour * per + '분)',
-        ...(chosen.length ? ['주제: ' + chosen.join(' / ')] : []),
-        '목표: ' + goal,
-        '내용:',
-        ...$$('[data-min]', guide).map((row) => ' - ' + row.dataset.step + ' (' + $('b', row).textContent + '): ' + $('span', row).textContent),
-        '결과물: ' + get,
-        '준비물: ' + need,
-        '강사: 김상근 (초등학교 교사)',
-        '약력:',
-        ' - 교육부 AI 디지털 기반 교육혁신 멘토교원 (2024)',
-        ' - 한국교육학술정보원 디지털 지식샘터 강사 (2024~2026)',
-        ' - 경기도교육청 AI 디지털 시민교육 거점학교 운영 주무 (2027)',
-        '문의: ksk1993@korea.kr',
-      ].join('\r\n'), '복사했습니다. 계획서에 붙여 넣어 주세요!');
+      const chosen = [...picked.topics].filter((topic) => lecOf.get(topic) === guide.dataset.key);
+      copy(planText(guide, picked.hour, chosen), '복사했습니다. 계획서에 붙여 넣어 주세요!');
     });
   });
   addEventListener('popstate', () => {
-    const slug = location.hash.slice(1);
+    const slug = named();
     guides.forEach((guide, name) => { if (guide.open && name !== slug) guide.close(); });
     if (guides.has(slug)) openGuide(slug, false);
   });
@@ -693,6 +708,18 @@
   } else {
     shelf.classList.add('seen');
   }
+
+  /* 강의 소개 쪽에서 고른 강의와 시간과 주제를 문의 쪽지에 이어 적는다 */
+  try {
+    const ask = JSON.parse(sessionStorage.getItem('ask'));
+    sessionStorage.removeItem('ask');
+    if (ask && location.hash === '#contact' && slip.some((b) => b.dataset.lec === ask.key)) {
+      clearSamples();
+      picked.lectures.add(ask.key);
+      picked.hour = ask.hour;
+      ask.topics.filter((name) => lecOf.get(name) === ask.key).forEach((name) => picked.topics.add(name));
+    }
+  } catch { /* 저장할 수 없는 창에서는 쪽지에서 바로 고른다 */ }
 
   /* 안내지를 펼친 채 새로고침하면 그 안내지를 다시 연다 */
   if (guides.has(wanted)) openGuide(wanted, false);

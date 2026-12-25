@@ -419,6 +419,7 @@ body>.pane{overscroll-behavior-y:auto}
 #lecture .tap{top:16px;font-size:calc((min(4vw,16px))*var(--tz,1))}
 #lecture .tap svg{width:24px;height:24px}
 }
+#lecture .tb{display:inline-flex;align-items:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
 
 /* 수강생 후기 */
 #reviews{--u:clamp(.72px,.069444vw,1.25px);overflow:hidden;padding:calc(var(--u)*92) calc(var(--u)*72) calc(var(--u)*72)}
