@@ -713,4 +713,35 @@
   if (guides.has(wanted)) openGuide(wanted, false);
   draw();
   alone();
+
+  /* 첫 화면 고리: 붓질이 지나가면 숫자가 0에서 끝까지 올라간다. 늦게 불러왔거나 움직임을 줄인 화면에서는 처음부터 끝 숫자를 보여 준다 */
+  const arc = $('#home .arc');
+  const digits = $$('.d', arc);
+  const drawn = arc.getAnimations ? arc.getAnimations()[0] : null;
+  if (!calm.matches && digits.length && drawn && drawn.currentTime < 420 && scrollY < innerHeight / 2) {
+    const goal = Number(digits.map((d) => d.textContent).join(''));
+    const show = (value) => {
+      const text = String(value).padStart(digits.length, '0');
+      digits.forEach((d, i) => {
+        const empty = i < digits.length - 1 && Number(text.slice(0, i + 1)) === 0;
+        d.style.fillOpacity = empty ? 0 : 1;
+        if (!empty) d.textContent = text[i];
+      });
+    };
+    const begin = performance.now() + 420 - drawn.currentTime;
+    const tick = (now) => {
+      const part = Math.min(1, Math.max(0, (now - begin) / 1300));
+      show(Math.round(goal * (1 - (1 - part) ** 3)));
+      if (part < 1) requestAnimationFrame(tick);
+    };
+    show(0);
+    requestAnimationFrame(tick);
+    setTimeout(() => show(goal), begin - performance.now() + 1700);
+  }
+
+  /* 첫 화면이 다 뜬 뒤 아래쪽 사진을 미리 받아 둔다. 빠르게 넘겨도 빈 사진 칸이 보이지 않는다 */
+  addEventListener('load', () => setTimeout(() => {
+    if (navigator.connection && navigator.connection.saveData) return;
+    $$('img[loading="lazy"]').forEach((img) => { img.loading = 'eager'; });
+  }, 500));
 })();

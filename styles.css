@@ -226,7 +226,9 @@ body>.pane{overscroll-behavior-y:auto}
 #home .front{z-index:3;clip-path:inset(58% 0 0 0)}
 #home .me{position:absolute;z-index:2;left:calc(var(--s)*174);top:calc(var(--s)*6);width:calc(var(--s)*528)}
 #home .arc{z-index:4;overflow:visible}
-#home .arc text{font-size:calc((25px)*var(--tz,1))}
+#home .arc text{font-size:calc((38px)*var(--tz,1));transform:translateY(-5px)}
+#home .arc .n{font-size:calc((58px)*var(--tz,1));font-weight:850;letter-spacing:-.02em;fill:#FFFFFF}
+#home .arc .d+.d{font-feature-settings:'tnum'}
 #home .pickbox{margin-top:calc(var(--u)*22);margin-bottom:auto}
 #home .grp{display:flex;padding:calc(var(--u)*13) 0 calc(var(--u)*7);border-top:1.5px solid rgba(20,32,46,.24)}
 #home .who{flex:none;width:calc(var(--u)*152)}
@@ -253,7 +255,8 @@ body>.pane{overscroll-behavior-y:auto}
 #home .sub{margin-top:12px;font-size:calc((clamp(17px,2.9vw,22px))*var(--tz,1))}
 #home .stage{position:relative;left:50%;bottom:auto;height:calc(var(--s)*858);margin:6px 0 0 calc(var(--s)*-440);overflow:hidden}
 #home .ring,#home .arc{height:auto;aspect-ratio:1}
-#home .arc text{font-size:calc((36px)*var(--tz,1))}
+#home .arc text{font-size:calc((47px)*var(--tz,1));transform:none}
+#home .arc .n{font-size:calc((72px)*var(--tz,1))}
 #home .grp{display:block;padding:18px 0 12px}
 #home .who{display:flex;align-items:baseline;gap:12px;width:auto}
 #home .big{font-size:calc((40px)*var(--tz,1))}
