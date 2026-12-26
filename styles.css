@@ -1,5 +1,5 @@
 @font-face{font-family:'Wanted Sans';src:url(assets/fonts/wanted-sans.woff2) format('woff2');font-weight:400 1000;font-display:swap}
-@font-face{font-family:Gaegu;src:url(assets/fonts/gaegu.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Gaegu;src:url(assets/fonts/gaegu.woff2?v=e1f53b2a) format('woff2');font-weight:700;font-display:swap}
 @property --a{syntax:'<angle>';inherits:true;initial-value:360deg}
 @keyframes draw{from{--a:0deg}}
 @keyframes mark{from{stroke-dashoffset:2}}
