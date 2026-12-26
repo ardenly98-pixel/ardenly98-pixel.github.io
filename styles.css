@@ -614,7 +614,7 @@ body>.pane{overscroll-behavior-y:auto}
 #cases .cs .rd{left:calc(var(--k)*322);top:calc(var(--k)*134);width:calc(var(--k)*148);height:calc(var(--k)*148)}
 #cases .cs .ob{left:calc(var(--k)*224);top:calc(var(--k)*142);width:calc(var(--k)*244);height:calc(var(--k)*124)}
 #cases .shf{width:var(--cw)}
-#cases .nt{bottom:calc(100% + var(--k)*3);font-size:calc((calc(var(--u)*27))*var(--tz,1))}
+#cases .nt{bottom:calc(100% + var(--k)*3);font-size:calc((calc(var(--u)*26))*var(--tz,1))}
 #cases .shf .b{transition:transform .2s ease-out}
 #cases .shf .b:hover{transform:translateY(-9px)}
 }
@@ -644,7 +644,7 @@ body>.pane{overscroll-behavior-y:auto}
 #cases .shf{width:100vw;max-width:440px;margin-left:max(-20px,calc(50% - 220px))}
 #cases .shf>.s1,#cases .lt{display:none}
 #cases .shf>.s2{display:block}
-#cases .nt{right:20px;font-size:calc((min(5.3vw,23px))*var(--tz,1))}
+#cases .nt{right:20px;font-size:calc((min(4.8vw,21px))*var(--tz,1))}
 }
 @media(min-width:1001px) and (prefers-reduced-motion:no-preference){
 #cases .lp{animation:slip 1s cubic-bezier(.2,.75,.25,1) .4s backwards}
